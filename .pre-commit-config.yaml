@@ -1,0 +1,24 @@
+# Frozen oracle kernels (engine/_kernels/) are kept verbatim for bit-exact provenance;
+# builtin material data and golden fixtures are content-addressed / byte-frozen
+# (raw-file sha256 contracts) — no hook may rewrite them, not even trailing newlines.
+# Everything else is held to the standard hygiene set.
+exclude: ^(src/lightening_fdtd/engine/_kernels/|src/lightening_fdtd/data/builtin/|tests/fixtures/)
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+        args: [--fix, --show-fixes]
+      - id: ruff-format
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.29.0
+    hooks:
+      - id: zizmor

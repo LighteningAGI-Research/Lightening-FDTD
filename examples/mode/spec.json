@@ -1,0 +1,251 @@
+{
+ "schema": "lightening_fdtd.spec/1",
+ "meta": {
+  "title": "mode_converter",
+  "notes": "Mode converter / waveguide transition. res=10; 51 frequency points across 1.5-1.6 um. Shipped r10 quickstart spec excites TE0 by default; set pol=\"tm\" / mode=1 on ports for TM0 / TE1 sweeps.",
+  "created": null
+ },
+ "geometry": {
+  "layout": {
+   "gds": "in.gds",
+   "sha256": null,
+   "top": "TOP",
+   "unit": 1e-06,
+   "precision": 1e-09,
+   "origin": [
+    -0.0,
+    -0.21999999999999997
+   ],
+   "polygons": null
+  },
+  "stack": {
+   "background": {
+    "model": "dispersion",
+    "entry": "SiO2 (Glass) - Palik",
+    "fit": "A",
+    "value": null
+   },
+   "z_ref": 0.0,
+   "layers": [
+    {
+     "id": "si",
+     "layer": 1,
+     "datatype": 0,
+     "z": [
+      -0.11,
+      0.11
+     ],
+     "role": "patterned",
+     "material": {
+      "model": "dispersion",
+      "entry": "Si (Silicon) - Palik",
+      "fit": "A",
+      "value": null
+     },
+     "priority": 0
+    }
+   ]
+  },
+  "materials": {
+   "fit_file": "builtin:palik_v1",
+   "sha256": null
+  }
+ },
+ "grid": {
+  "domain": {
+   "x": [
+    -13.0,
+    13.0
+   ],
+   "y": [
+    -3.8,
+    3.8
+   ],
+   "z": [
+    -2.1,
+    2.1
+   ],
+   "pml": {
+    "x": 1.0,
+    "y": 1.0,
+    "z": 1.0
+   },
+   "auto_pad": null
+  },
+  "mesh": {
+   "kind": "uniform",
+   "res": 10.0,
+   "segments": [],
+   "lines_file": null,
+   "pml_layers": 40
+  },
+  "pml": {
+   "pml_R": null,
+   "pml_order": null
+  }
+ },
+ "excitation": {
+  "band": {
+   "f": [
+    0.625,
+    0.6666666666666666
+   ],
+   "wavelength_um": null,
+   "nf": 51,
+   "unit": "1/um"
+  },
+  "source": {
+   "kind": "mode",
+   "port": "p1",
+   "offset": 0.2,
+   "window": {
+    "auto": true,
+    "margin": 1.5,
+    "lo": null,
+    "hi": null,
+    "inherit": true
+   },
+   "fwidth": 0.1,
+   "cutoff": 5.0,
+   "center_from_band": true,
+   "fdp": true,
+   "mode_procs": 1,
+   "pulse_mode": "lumerical",
+   "pulse_w": null,
+   "pulse_t0": null,
+   "axis": null,
+   "pos": null,
+   "waist": null,
+   "center": [
+    0.0,
+    0.0
+   ],
+   "tilt": [
+    0.0,
+    0.0
+   ],
+   "pol": "b",
+   "amplitude": 1.0
+  }
+ },
+ "ports": [
+  {
+   "id": "p1",
+   "axis": "x",
+   "pos": -11.5,
+   "sign": -1,
+   "mode": 0,
+   "pol": "te",
+   "bend_radius": null,
+   "bend_center": 0.0,
+   "ref": null,
+   "window": {
+    "auto": false,
+    "margin": 1.5,
+    "lo": {
+     "x": null,
+     "y": -2.8,
+     "z": -1.1
+    },
+    "hi": {
+     "x": null,
+     "y": -0.3,
+     "z": 1.1
+    }
+   }
+  },
+  {
+   "id": "p2",
+   "axis": "x",
+   "pos": -11.5,
+   "sign": -1,
+   "mode": 0,
+   "pol": "te",
+   "bend_radius": null,
+   "bend_center": 0.0,
+   "ref": null,
+   "window": {
+    "auto": false,
+    "margin": 1.5,
+    "lo": {
+     "x": null,
+     "y": -0.2,
+     "z": -1.1
+    },
+    "hi": {
+     "x": null,
+     "y": 2.8,
+     "z": 1.1
+    }
+   }
+  },
+  {
+   "id": "p3",
+   "axis": "x",
+   "pos": 11.5,
+   "sign": 1,
+   "mode": 0,
+   "pol": "te",
+   "bend_radius": null,
+   "bend_center": 0.0,
+   "ref": null,
+   "window": {
+    "auto": false,
+    "margin": 1.5,
+    "lo": {
+     "x": null,
+     "y": -2.8,
+     "z": -1.1
+    },
+    "hi": {
+     "x": null,
+     "y": -0.3,
+     "z": 1.1
+    }
+   }
+  },
+  {
+   "id": "p4",
+   "axis": "x",
+   "pos": 11.5,
+   "sign": 1,
+   "mode": 0,
+   "pol": "te",
+   "bend_radius": null,
+   "bend_center": 0.0,
+   "ref": null,
+   "window": {
+    "auto": false,
+    "margin": 1.5,
+    "lo": {
+     "x": null,
+     "y": -0.2,
+     "z": -1.1
+    },
+    "hi": {
+     "x": null,
+     "y": 2.8,
+     "z": 1.1
+    }
+   }
+  }
+ ],
+ "monitors": {
+  "flux_box": {
+   "enabled": true,
+   "z": 0.61
+  },
+  "time_probes": [],
+  "probe_every": null
+ },
+ "numerics": {
+  "t_after": 150.0,
+  "t_max": null,
+  "auto_shutoff": 0.0,
+  "auto_shutoff_region": "inner",
+  "auto_shutoff_qty": "e2",
+  "precision": "float32",
+  "fast_mode": true,
+  "overlap_modes": false
+ }
+}

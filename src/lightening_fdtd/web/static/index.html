@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="ui.title">Lightening FDTD · Device Simulation</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><i></i>Lightening FDTD <span data-i18n="ui.brand.sub">/ Device Simulation</span></div>
+  <span class="chip" id="fileChip"><b id="fileName">Not loaded</b><span class="dimtxt" id="fileMeta"></span></span>
+  <nav class="tabs icon-tabs" id="tabs" data-i18n-title="ui.nav.main" aria-label="Main navigation">
+    <button class="tab icon-tab" data-page="home" data-i18n-title="ui.tab.home" title="Home" aria-label="Home">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L10 3.5l7 6"/><path d="M5 8.5V16.5h10V8.5"/></svg>
+    </button>
+    <button class="tab icon-tab" data-page="model" data-i18n-title="ui.tab.model" title="Model &amp; run" aria-label="Model &amp; run">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5L17 6.5v7L10 17.5 3 13.5v-7z"/><path d="M10 10.5L17 6.5M10 10.5L3 6.5M10 10.5v7"/></svg>
+    </button>
+    <button class="tab icon-tab" data-page="result" data-i18n-title="ui.tab.result" title="Results &amp; diagnostics" aria-label="Results &amp; diagnostics">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16.5h14"/><path d="M4.5 13.5l3.5-4.5 3.2 2.5L15.5 5.5"/></svg>
+      <span class="dot hide" id="tabDot" data-i18n-title="ui.tab.dot" title="Results are available"></span>
+    </button>
+  </nav>
+  <div class="spacer"></div>
+  <span class="st" id="topState"></span>
+  <button class="btn icon-btn" id="tokenBtn" data-i18n-title="ui.token.set" title="Set access token" aria-label="Set access token">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="10" r="3.2"/><path d="M10.2 10H17M14.5 10v2.6M17 10v2"/></svg>
+  </button>
+  <select id="langSelect" class="lang-select" aria-label="Language"></select>
+  <button class="btn icon-btn" id="themeBtn" data-i18n-title="ui.theme.toggle" title="Toggle light/dark theme" aria-label="Toggle light/dark theme"></button>
+</header>
+
+<main>
+
+<!-- ================================================================ Home -->
+<section id="pgHome" class="page">
+  <div class="home">
+    <div class="home-head">
+      <div>
+        <h1 data-i18n="ui.home.h1">Start from a layout</h1>
+        <p class="lead" data-i18n="ui.home.lead">Drop in a GDS layout; waveguide ports are detected and modeled automatically.</p>
+      </div>
+    </div>
+    <div class="home-grid">
+      <div class="home-main">
+        <article class="card action-card">
+          <div class="card-subhd"><h2 data-i18n="ui.home.open">Open a local GDS</h2><span class="fine" id="uploadNote" data-i18n="ui.home.upload_note">Uploaded layouts yield general S-parameters</span></div>
+          <div class="drop" id="drop"><span data-i18n="ui.home.drop">Drop a .gds file here, or</span>
+            <button class="btn sm" id="pickBtn" data-i18n="ui.home.pick">Choose file</button>
+            <input type="file" id="fileInput" accept=".gds" hidden>
+          </div>
+        </article>
+      </div>
+      <article class="card action-card home-side">
+        <div class="card-subhd"><h2 data-i18n="ui.home.recent">Recent jobs</h2></div>
+        <div class="recent-list" id="recentList"><span class="fine" data-i18n="ui.recent.loading">Loading…</span></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================ Model & run -->
+<section id="pgModel" class="page hide">
+  <div class="mwrap" id="mwrap">
+    <div class="card stage" id="stage">
+      <div class="stage-bar stage-top">
+        <div class="seg big" id="vSeg">
+          <button data-v="2d" class="on" data-i18n="ui.view.2d" data-i18n-title="ui.view.2d.title" title="2D layout (shortcut 1)">2D layout</button>
+          <button data-v="3d" data-i18n-title="ui.view.3d.title" title="3D view (shortcut 2)">3D</button>
+          <button data-v="sec" data-i18n="ui.view.sec" data-i18n-title="ui.view.sec.title" title="Three-view sections (shortcut 3)">Sections</button>
+        </div>
+        <div class="stage-tools" id="ovTools"></div>
+        <button class="btn icon-btn sm" id="railToggle" data-i18n-title="ui.rail.toggle" title="Collapse / expand the parameter rail" aria-label="Collapse or expand the parameter rail">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="M12.5 3.5v13"/></svg>
+        </button>
+      </div>
+
+      <div class="stage-canvas">
+        <canvas id="cv"></canvas>
+        <div class="pop hide" id="portPop"></div>
+        <div class="hint hide" id="stageHint" data-i18n="ui.stage.missing">Viewport module not loaded</div>
+      </div>
+
+      <div class="stage-bar stage-bot">
+        <div class="stage-status" id="ovStatus"></div>
+        <div class="stage-legend" id="ovLegend"></div>
+      </div>
+    </div>
+
+    <aside class="card rail" id="rail">
+      <div class="rail-hd">
+        <div class="devline"><b id="devTitle">—</b><span id="devCap"></span></div>
+        <div class="fine dev-why" id="devWhy"></div>
+        <div class="rail-tabs" id="railTabs" role="tablist" data-i18n-title="ui.rail.groups" aria-label="Parameter groups">
+          <button class="rtab on" data-rtab="basic" data-i18n-title="ui.rtab.basic" title="Basic settings: layers · run · warnings" aria-label="Basic settings">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h14M3 10h14M3 15h14"/><circle cx="7" cy="5" r="1.6" fill="currentColor"/><circle cx="13" cy="10" r="1.6" fill="currentColor"/><circle cx="8.5" cy="15" r="1.6" fill="currentColor"/></svg>
+            <span class="rdot hide" id="warnDot" data-i18n-title="ui.warn.dot" title="There are warnings to review"></span>
+          </button>
+          <button class="rtab" data-rtab="stack" data-i18n-title="ui.rtab.stack" title="Stack &amp; ports" aria-label="Stack &amp; ports">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3L2.5 7 10 11 17.5 7z"/><path d="M2.5 10.5L10 14.5l7.5-4"/><path d="M2.5 14L10 18l7.5-4"/></svg>
+          </button>
+          <button class="rtab" data-rtab="adv" data-i18n-title="ui.rtab.adv" title="Advanced: PML · padding · parallelism" aria-label="Advanced settings">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="2.6"/><path d="M10 3v1.8M10 15.2V17M3 10h1.8M15.2 10H17M5 5l1.3 1.3M13.7 13.7L15 15M15 5l-1.3 1.3M6.3 13.7L5 15"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="rail-body">
+        <div class="rail-pane" data-rp="basic">
+          <details class="rsec" id="dLayer" open>
+            <summary><h2 data-i18n="ui.layer.title">Layers</h2><span class="fine" id="layerSum"></span></summary>
+            <div class="rsec-bd">
+              <div class="layer-role" id="layerRows"></div>
+              <div class="row" style="margin-top:8px"><label class="fine" data-i18n="ui.layer.port">Port detection layer</label>
+                <select id="portLayer" style="flex:1;min-width:0"></select></div>
+            </div>
+          </details>
+
+          <div class="rsec">
+            <div class="rsec-hd"><h2 data-i18n="ui.run.title">Run settings</h2></div>
+            <div class="rsec-bd kv">
+              <label data-i18n="ui.run.band">Wavelength</label>
+              <div class="row"><input type="number" id="band0" step="0.01"> – <input type="number" id="band1" step="0.01"> µm</div>
+              <label data-i18n="ui.run.res">Mesh</label>
+              <div><select id="resSel" style="width:100%"></select></div>
+              <label data-i18n="ui.run.engine">Engine</label>
+              <div><select id="engSel" style="width:100%"></select></div>
+              <label data-i18n="ui.run.precision">Precision</label>
+              <div><select id="precSel" style="width:100%"></select></div>
+            </div>
+            <div class="rsec-bd" style="padding-top:0"><div class="fine" id="resNote"></div></div>
+          </div>
+
+          <div class="rsec" id="warnCard">
+            <div class="rsec-hd"><h2 data-i18n="ui.warn.title">Needs attention</h2><span class="fine" id="warnCount"></span></div>
+            <div class="rsec-bd warns" id="warns"><span class="fine" data-i18n="ui.warn.none">Nothing needs attention.</span></div>
+          </div>
+        </div>
+
+        <div class="rail-pane hide" data-rp="stack">
+          <details class="rsec" id="dStack" open>
+            <summary><h2 data-i18n="ui.stack.title">Stack</h2><span class="src asm" id="stackChip" data-i18n="ui.stack.defaults">Includes defaults</span></summary>
+            <div class="rsec-bd tscroll">
+              <table id="stackTbl">
+                <thead><tr><th data-i18n="ui.stack.th.layer">Layer</th><th class="num" data-i18n="ui.stack.th.z0">z bottom</th><th class="num" data-i18n="ui.stack.th.z1">z top</th><th data-i18n="ui.stack.th.mat">Material</th><th></th></tr></thead>
+                <tbody></tbody>
+              </table>
+              <div class="row" style="margin-top:8px"><button class="btn sm" id="stackAddBtn" data-i18n="ui.stack.add">Add layer</button>
+                <label class="fine"><span data-i18n="ui.stack.bg">Background</span> <select id="bgSel"></select></label></div>
+              <div class="fine" style="margin-top:6px" id="stackNote"></div>
+            </div>
+          </details>
+
+          <details class="rsec" id="dPorts" open>
+            <summary><h2 data-i18n="ui.ports.title">Ports</h2><span class="fine" id="portSum"></span></summary>
+            <div class="rsec-bd tscroll" style="padding:4px 6px">
+              <table class="ports" id="portTbl">
+                <thead><tr><th data-i18n="ui.ports.th.on">On</th><th data-i18n="ui.ports.th.port">Port</th><th data-i18n="ui.ports.th.pos">Position</th><th data-i18n="ui.ports.th.win">Window</th><th data-i18n="ui.ports.th.mode" data-i18n-title="ui.ports.th.mode.title" title="TE0, TE1, TM0… comma-separated">Modes</th><th data-i18n="ui.ports.th.inj">Inject</th></tr></thead>
+                <tbody></tbody>
+              </table>
+              <div class="fine" style="padding:6px 6px 0" id="portNote"></div>
+            </div>
+          </details>
+        </div>
+
+        <div class="rail-pane hide" data-rp="adv">
+          <details class="rsec" id="dAdv" open>
+            <summary><h2 data-i18n="ui.adv.title">Advanced</h2><span class="fine" data-i18n="ui.adv.sub">PML · padding · t_after</span></summary>
+            <div class="rsec-bd kv">
+              <label>PML</label><input type="number" id="pml" step="0.1">
+              <label data-i18n="ui.adv.clear">Padding</label><input type="number" id="clear" step="0.1">
+              <label data-i18n="ui.adv.clear_z">z padding</label><input type="number" id="clearZ" step="0.1">
+              <label data-i18n="ui.adv.margin">Lateral padding</label><input type="number" id="margin" step="0.1">
+              <label>t_after</label><input type="number" id="tAfter" step="10" data-i18n-placeholder="ui.auto" placeholder="auto">
+              <label data-i18n="ui.adv.tmax" data-i18n-title="ui.adv.tmax.title" title="If the field has not decayed by t_after (rings, microcavities), keep stepping automatically until it decays or this cap is reached; 0 = no extension">Extension cap</label><input type="number" id="tMax" step="100" placeholder="10000">
+              <label data-i18n="ui.adv.src">Source</label><select id="srcKind"><option value="mode" data-i18n="ui.src.mode">Port mode</option><option value="gauss" data-i18n="ui.src.gauss">Gaussian beam (fiber)</option></select>
+            </div>
+            <div class="rsec-bd kv hide" id="gaussRow" style="padding-top:0">
+              <label data-i18n="ui.gauss.waist" data-i18n-title="ui.gauss.waist.title" title="1/e field radius; lensed fiber MFD 3 µm → 1.5">Waist w0</label><input type="number" id="gWaist" step="0.1" placeholder="1.5">
+              <label data-i18n="ui.gauss.side">Incident side</label><select id="gSide"><option value="x-" data-i18n="ui.gauss.side.xminus">Left (along +x)</option><option value="y-" data-i18n="ui.gauss.side.yminus">Bottom (along +y)</option></select>
+              <label data-i18n="ui.gauss.pol">Polarization</label><select id="gPol"><option value="b" data-i18n="ui.gauss.pol.te">TE (in-plane)</option><option value="c" data-i18n="ui.gauss.pol.tm">TM (z-directed)</option></select>
+            </div>
+            <div class="rsec-bd kv" style="padding-top:0">
+              <label data-i18n="ui.adv.nf">Frequency points</label><input type="number" id="nf" step="1" data-i18n-placeholder="ui.auto" placeholder="auto">
+              <label data-i18n="ui.adv.threads">Threads</label><input type="number" id="threads" step="1" data-i18n-placeholder="ui.auto" placeholder="auto">
+              <label data-i18n="ui.adv.parallel">Port parallelism</label><input type="number" id="parallel" step="1" min="1">
+            </div>
+            <div class="rsec-bd" style="padding-top:0"><div class="fine" id="advNote" data-i18n="ui.adv.note">Leave blank = use server defaults.</div></div>
+          </details>
+        </div>
+      </div>
+
+      <div class="rail-foot">
+        <div class="runline"><span class="est-big" id="estBig">—</span><span class="fine" id="estSub"></span><span class="src est" style="margin-left:auto" data-i18n="ui.src.est">Estimate</span></div>
+        <button class="btn pri" id="runBtn" style="width:100%;margin-top:8px;padding:8px" data-i18n="ui.run.start">Start run</button>
+        <div class="fine" id="runDiff" style="margin-top:4px"></div>
+        <div class="progress hide" id="prog"><i id="progBar"></i></div>
+        <div class="fine" id="progState" style="margin-top:4px"></div>
+        <div class="portcards" id="portCards"></div>
+        <div class="row" style="margin-top:6px"><button class="btn sm hide" id="cancelBtn" data-i18n="ui.run.cancel">Cancel run</button>
+          <button class="btn sm hide" id="gotoResultBtn" data-i18n="ui.run.goto">View results</button></div>
+        <div class="errbox hide" id="errBox">
+          <div class="code" id="errCode"></div><div class="msg" id="errMsg"></div>
+          <button class="btn link" id="errLogBtn" data-i18n="ui.err.log">Show log tail</button>
+          <pre class="log hide" id="errLog"></pre>
+        </div>
+        <details class="more"><summary data-i18n="ui.est.why">Estimate basis</summary><div id="estWhy"></div></details>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ================================================================ Results & diagnostics: content generated by results.js -->
+<section id="pgResult" class="page hide"></section>
+
+</main>
+
+<div class="toast" id="toast"></div>
+
+<!-- Token gate: enter the token on first visit (stored in sessionStorage); every /v1/* request carries Authorization -->
+<div class="tokengate hide" id="tokenGate">
+  <div class="card tokencard">
+    <div class="card-hd" data-i18n="ui.token.title">Access token</div>
+    <div class="card-bd">
+      <p class="fine"><span data-i18n="ui.token.p1">This service requires a Bearer token. It is printed by </span><code>lfdtd serve</code><span data-i18n="ui.token.p2"> at startup (loopback mode), or comes from </span><code>--token-file</code><span data-i18n="ui.token.p3"> (cluster mode). The token is stored only in this browser session and never put in URLs.</span></p>
+      <div class="row" style="margin-top:8px">
+        <input type="password" id="tokenInput" data-i18n-placeholder="ui.token.placeholder" placeholder="Paste token" style="flex:1;min-width:0">
+        <button class="btn pri sm" id="tokenSave" data-i18n="ui.token.connect">Connect</button>
+      </div>
+      <div class="fine st bad hide" id="tokenErr" style="margin-top:6px"></div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/util.js"></script>
+<script src="/static/i18n.js"></script>
+<script src="/static/view2d.js"></script>
+<script src="/static/view3d.js"></script>
+<script src="/static/section.js"></script>
+<script src="/static/stage.js"></script>
+<script src="/static/chart.js"></script>
+<script src="/static/field.js"></script>
+<script src="/static/results.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

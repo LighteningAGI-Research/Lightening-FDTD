@@ -1,0 +1,25 @@
+{
+  "meta": {
+    "name": "open_synthetic_const_v1",
+    "license": "Apache-2.0",
+    "notes": "Pure synthetic constant-index materials for open-source CI regression."
+  },
+  "band_f": [
+    0.625,
+    0.6666666666666666
+  ],
+  "fits": {
+    "SyntheticHighIndexCore": {
+      "A": {
+        "eps_inf": 12.1104,
+        "poles": []
+      }
+    },
+    "SyntheticLowIndexClad": {
+      "A": {
+        "eps_inf": 2.0736,
+        "poles": []
+      }
+    }
+  }
+}

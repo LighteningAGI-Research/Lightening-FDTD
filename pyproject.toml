@@ -1,0 +1,154 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lightening-fdtd"
+version = "0.1.0"
+description = "Open, self-hosted, GPU-accelerated 3D non-uniform FDTD engine for integrated photonics (PIC)"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [
+  { name = "LighteningAGI-Research" },
+]
+keywords = [
+  "fdtd",
+  "photonics",
+  "integrated-photonics",
+  "electromagnetics",
+  "gpu",
+  "simulation",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = [
+  "numpy>=1.26",
+  "scipy>=1.11",
+  "numba>=0.60",
+  "pydantic>=2.5",
+  "pydantic-settings>=2.2",
+  "gdstk>=0.9",
+  "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+gpu = [
+  "cuda-bindings>=12.8,<14",
+  "nvidia-cuda-nvrtc-cu12",
+  "numba-cuda[cu12]",
+]
+server = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "python-multipart>=0.0.12",
+]
+mpi = [
+  "mpi4py>=3.1",
+]
+viz = [
+  "matplotlib>=3.7",
+]
+all = [
+  "lightening-fdtd[gpu,server,mpi,viz]",
+]
+
+[project.scripts]
+lfdtd = "lightening_fdtd.cli.main:main"
+lightening-fdtd = "lightening_fdtd.cli.main:main"
+
+[project.urls]
+Homepage = "https://github.com/LighteningAGI-Research/Lightening-FDTD"
+Repository = "https://github.com/LighteningAGI-Research/Lightening-FDTD"
+Issues = "https://github.com/LighteningAGI-Research/Lightening-FDTD/issues"
+
+[dependency-groups]
+dev = [
+  "pytest>=8",
+  "pytest-cov",
+  "ruff>=0.9",
+  "pip-audit",
+  "sp-repo-review[cli]",
+]
+docs = [
+  "mkdocs-material",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lightening_fdtd"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+# Global relaxations are broad stylistic conventions (line length, ambiguous names
+# l/I/O, lambdas, zip strictness, open-context, printf formatting, typing churn).
+# Kernel-specific relaxations live in per-file-ignores below so new modules
+# are held to the full ruleset. Real correctness checks (F401/F811/F821/E9) stay on.
+ignore = ["E501", "E741", "E731", "B905", "SIM115", "SIM300", "UP031", "UP034"]
+
+[tool.ruff.lint.per-file-ignores]
+# Frozen physics kernels kept verbatim (bit-exact numerical code): unused locals
+# plus retained stylistic conventions.
+"src/lightening_fdtd/engine/_kernels/**" = [
+  "F841", "B904", "B007", "B023",
+  "SIM102", "SIM105", "SIM108", "SIM117",
+  "UP035", "UP037", "UP045",
+]
+"src/lightening_fdtd/analysis/export.py" = ["F841"]
+"src/lightening_fdtd/model/scaffold.py" = ["F841"]
+# FastAPI idiom: File()/Query()/Depends() calls in parameter defaults are required.
+"src/lightening_fdtd/server/app.py" = ["B008"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["lightening_fdtd", "tests"]
+
+[tool.pytest.ini_options]
+minversion = "8"
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-config", "--strict-markers"]
+log_level = "INFO"
+xfail_strict = true
+filterwarnings = [
+  "error",
+  # third-party deprecations outside our control (fastapi/starlette test client)
+  "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+  # numba-cuda's datetime helper triggers a numpy>=2.5 generic-timedelta deprecation
+  # at import; it is unrelated to FDTD numerics and must not abort CUDA kernel load.
+  "ignore:The 'generic' unit for NumPy timedelta is deprecated:DeprecationWarning",
+  # numba's optional TBB threading layer probes libtbb at import and warns + falls back
+  # when no compatible TBB is present (e.g. the Alibaba PPU host). Unrelated to numerics.
+  # The message may carry an ANSI color prefix, so match it loosely.
+  "ignore:.*The TBB threading layer requires TBB",
+]
+markers = [
+  "gpu: tests requiring CUDA GPU hardware (run on GPU runners)",
+  "slow: slower numerical physics verification tests",
+]
+
+[tool.repo-review]
+ignore = [
+  "MY",      # no static type checker (Pydantic models carry the contracts)
+  "PY007",   # uv is the task runner (uv run pytest / ruff); no nox/tox layer needed
+  "PC111",   # docs are prose Markdown; no Python docstring code to auto-format
+  "PC140",   # see MY
+  "PC160",   # spell checker not adopted
+  "PC170",   # pygrep-hooks target reStructuredText; this repo has no rST
+  "PC180",   # Markdown formatter not adopted
+  "PC901",   # no pre-commit CI autofix workflow
+  "PC902",   # no pre-commit CI autofix workflow
+  "PC903",   # no pre-commit CI schedule
+]
