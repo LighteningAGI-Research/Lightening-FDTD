@@ -1,0 +1,56 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments & uv
+.venv/
+venv/
+.python-version
+
+# Build & packaging artifacts
+build/
+dist/
+*.egg-info/
+.eggs/
+wheels/
+
+# Testing, coverage & linting
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Local simulation runs, caches & databases
+runs/
+lfdtd_runs/
+web_runs/
+_modes/
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+
+# Compiled native artifacts
+*.dll
+*.dylib
+*.cubin
+*.ptx
+
+# Editor & OS files
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Simulation outputs
+runs/
+lfdtd_runs/
+examples/*/output/

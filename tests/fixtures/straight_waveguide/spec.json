@@ -1,0 +1,201 @@
+{
+  "schema": "lightening_fdtd.spec/1",
+  "meta": {
+    "title": "synthetic_straight_waveguide",
+    "notes": "Synthetic constant-index straight waveguide (n_core=3.48, n_clad=1.44).",
+    "created": null
+  },
+  "geometry": {
+    "layout": {
+      "gds": "layout/straight.gds",
+      "sha256": null,
+      "top": "TOP",
+      "unit": 1e-06,
+      "precision": 1e-09,
+      "origin": [
+        0.0,
+        0.0
+      ],
+      "polygons": null
+    },
+    "stack": {
+      "background": {
+        "model": "const_n",
+        "entry": null,
+        "fit": "A",
+        "value": 1.44
+      },
+      "z_ref": 0.0,
+      "layers": [
+        {
+          "id": "core",
+          "layer": 1,
+          "datatype": 0,
+          "z": [
+            -0.11,
+            0.11
+          ],
+          "role": "patterned",
+          "material": {
+            "model": "const_n",
+            "entry": null,
+            "fit": "A",
+            "value": 3.48
+          },
+          "priority": 0
+        }
+      ]
+    },
+    "materials": {
+      "fit_file": "materials_synthetic.json",
+      "sha256": null
+    }
+  },
+  "grid": {
+    "domain": {
+      "x": [
+        -3.2,
+        3.2
+      ],
+      "y": [
+        -1.8,
+        1.8
+      ],
+      "z": [
+        -1.5,
+        1.5
+      ],
+      "pml": {
+        "x": 0.8,
+        "y": 0.8,
+        "z": 0.8
+      },
+      "auto_pad": null
+    },
+    "mesh": {
+      "kind": "uniform",
+      "res": 10.0,
+      "segments": [],
+      "lines_file": null,
+      "pml_layers": 40
+    },
+    "pml": {
+      "pml_R": null,
+      "pml_order": null
+    }
+  },
+  "excitation": {
+    "band": {
+      "f": [
+        0.625,
+        0.6666666666666666
+      ],
+      "wavelength_um": null,
+      "nf": 15,
+      "unit": "1/um"
+    },
+    "source": {
+      "kind": "mode",
+      "port": "p1",
+      "offset": 0.2,
+      "window": {
+        "auto": true,
+        "margin": 1.5,
+        "lo": null,
+        "hi": null,
+        "inherit": true
+      },
+      "fwidth": 0.1,
+      "cutoff": 5.0,
+      "center_from_band": true,
+      "fdp": true,
+      "mode_procs": 1,
+      "pulse_mode": "project",
+      "pulse_w": null,
+      "pulse_t0": null,
+      "axis": null,
+      "pos": null,
+      "waist": null,
+      "center": [
+        0.0,
+        0.0
+      ],
+      "tilt": [
+        0.0,
+        0.0
+      ],
+      "pol": "b",
+      "amplitude": 1.0
+    }
+  },
+  "ports": [
+    {
+      "id": "p1",
+      "axis": "x",
+      "pos": -2.0,
+      "sign": -1,
+      "mode": 0,
+      "pol": "te",
+      "bend_radius": null,
+      "bend_center": 0.0,
+      "ref": null,
+      "window": {
+        "auto": false,
+        "margin": 0.9,
+        "lo": {
+          "x": null,
+          "y": -0.8,
+          "z": -0.6
+        },
+        "hi": {
+          "x": null,
+          "y": 0.8,
+          "z": 0.6
+        }
+      }
+    },
+    {
+      "id": "p2",
+      "axis": "x",
+      "pos": 2.0,
+      "sign": 1,
+      "mode": 0,
+      "pol": "te",
+      "bend_radius": null,
+      "bend_center": 0.0,
+      "ref": null,
+      "window": {
+        "auto": false,
+        "margin": 0.9,
+        "lo": {
+          "x": null,
+          "y": -0.8,
+          "z": -0.6
+        },
+        "hi": {
+          "x": null,
+          "y": 0.8,
+          "z": 0.6
+        }
+      }
+    }
+  ],
+  "monitors": {
+    "flux_box": {
+      "enabled": true,
+      "z": 0.5
+    },
+    "time_probes": [],
+    "probe_every": null
+  },
+  "numerics": {
+    "t_after": 25.0,
+    "t_max": null,
+    "auto_shutoff": 0.0,
+    "auto_shutoff_region": "inner",
+    "auto_shutoff_qty": "e2",
+    "precision": "float64",
+    "fast_mode": true,
+    "overlap_modes": false
+  }
+}
