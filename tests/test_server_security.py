@@ -68,8 +68,11 @@ def test_non_loopback_token_file_permissions(tmp_path):
         create_app(root=str(tmp_path / "s"), host="0.0.0.0", token_file=str(tf))
     tf.chmod(0o600)
     app = create_app(root=str(tmp_path / "s2"), host="0.0.0.0", token_file=str(tf))
-    assert app.state.token == "secret"
-    app.state._root_lock_fd.close()
+    try:
+        assert app.state.token == "secret"
+    finally:
+        app.state.store.close()
+        app.state._root_lock_fd.close()
 
 
 def test_cluster_host_accepts_node_ip(tmp_path):

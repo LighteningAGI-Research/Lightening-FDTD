@@ -84,6 +84,18 @@ class Store:
             self.db.executescript(_SCHEMA)
             self.db.commit()
 
+    def close(self) -> None:
+        with self._lock:
+            if self.db is not None:
+                self.db.close()
+                self.db = None
+
+    def __enter__(self) -> Store:
+        return self
+
+    def __exit__(self, *exc) -> None:
+        self.close()
+
     # ---------------------------------------------------------------- paths
     def asset_path(self, asset_id: str) -> str:
         return os.path.join(self.root, "assets", asset_id)

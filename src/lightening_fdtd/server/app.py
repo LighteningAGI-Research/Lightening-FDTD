@@ -64,7 +64,21 @@ from .store import Store
 _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 
 # Every endpoint documents the unified error envelope (replaces HTTPValidationError).
-_ERROR_RESPONSES = {s: {"model": ErrorEnvelope} for s in (400, 401, 403, 404, 409, 413, 422, 500)}
+# Explicit descriptions keep OpenAPI output identical across Python versions
+# (Python 3.13 updated http.HTTPStatus phrases for 413 and 422 per RFC 9110).
+_ERROR_DESCRIPTIONS = {
+    400: "Bad Request",
+    401: "Unauthorized",
+    403: "Forbidden",
+    404: "Not Found",
+    409: "Conflict",
+    413: "Request Entity Too Large",
+    422: "Unprocessable Entity",
+    500: "Internal Server Error",
+}
+_ERROR_RESPONSES = {
+    s: {"model": ErrorEnvelope, "description": desc} for s, desc in _ERROR_DESCRIPTIONS.items()
+}
 
 
 def _status_for(code: str) -> int:
@@ -172,21 +186,32 @@ def create_app(
         hosts = set(allowed_hosts) if allowed_hosts else None
 
     if not schema_only:
-        root = root or os.path.join(os.getcwd(), "lfdtd_runs")
-        store = Store(root)
+        root = os.path.abspath(root or os.path.join(os.getcwd(), "lfdtd_runs"))
         tok = _resolve_token(host, token, token_file)
-        lock_fd = _acquire_root_lock(store.root)
-        if gpu_slots is None:
-            gpu_slots = len(doctor.gpu_devices())
-        scheduler = LocalPoolScheduler(store, cpu_slots=cpu_slots, gpu_slots=gpu_slots)
-        scheduler.reconcile()
+        os.makedirs(root, exist_ok=True)
+        lock_fd = _acquire_root_lock(root)
+        try:
+            store = Store(root)
+            if gpu_slots is None:
+                gpu_slots = len(doctor.gpu_devices())
+            scheduler = LocalPoolScheduler(store, cpu_slots=cpu_slots, gpu_slots=gpu_slots)
+            scheduler.reconcile()
+        except BaseException:
+            if store is not None:
+                store.close()
+            _release_root_lock(lock_fd)
+            raise
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         yield
-        if scheduler is not None:
-            await asyncio.to_thread(scheduler.shutdown)
-        _release_root_lock(app.state._root_lock_fd)
+        try:
+            if scheduler is not None:
+                await asyncio.to_thread(scheduler.shutdown)
+        finally:
+            if store is not None:
+                store.close()
+            _release_root_lock(app.state._root_lock_fd)
 
     app = FastAPI(
         title="Lightening FDTD",

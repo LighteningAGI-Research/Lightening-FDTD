@@ -26,10 +26,13 @@ TOKEN = "test-token-123"
 def test_second_live_server_root_conflict(tmp_path):
     root = str(tmp_path / "srv")
     app = create_app(root=root, token=TOKEN)
-    with pytest.raises(errors.LfdtdError) as ei:
-        create_app(root=root, token=TOKEN)
-    assert ei.value.code == "E9003"
-    app.state._root_lock_fd.close()
+    try:
+        with pytest.raises(errors.LfdtdError) as ei:
+            create_app(root=root, token=TOKEN)
+        assert ei.value.code == "E9003"
+    finally:
+        app.state.store.close()
+        app.state._root_lock_fd.close()
 
 
 def test_schema_only_does_not_kill_running_job(tmp_path):
@@ -92,17 +95,17 @@ def test_sigterm_kills_worker_group(tmp_path):
 
 
 def test_shutdown_does_not_launch_queued(tmp_path):
-    store = Store(str(tmp_path / "srv"))
-    sched = LocalPoolScheduler(store, cpu_slots=1, gpu_slots=0)
-    for jid in ("a", "b", "c"):
-        store.create_job(jid, {"ports": []}, {}, None, None, "cpu", 10.0, ["p1"], ["p1"], "t")
-    sched._queue.extend(["a", "b", "c"])
-    sched.shutdown()  # sets closing
-    sched._pump()  # watcher-style pump after shutdown
-    assert sched._used["cpu"] == 0
-    assert store.get_job("b")["state"] == "queued"
-    assert store.get_job("c")["state"] == "queued"
-    assert store.get_job("b")["pgid"] is None
+    with Store(str(tmp_path / "srv")) as store:
+        sched = LocalPoolScheduler(store, cpu_slots=1, gpu_slots=0)
+        for jid in ("a", "b", "c"):
+            store.create_job(jid, {"ports": []}, {}, None, None, "cpu", 10.0, ["p1"], ["p1"], "t")
+        sched._queue.extend(["a", "b", "c"])
+        sched.shutdown()  # sets closing
+        sched._pump()  # watcher-style pump after shutdown
+        assert sched._used["cpu"] == 0
+        assert store.get_job("b")["state"] == "queued"
+        assert store.get_job("c")["state"] == "queued"
+        assert store.get_job("b")["pgid"] is None
 
 
 def test_process_start_time_identity():
@@ -118,63 +121,65 @@ def test_process_start_time_identity():
 
 
 def test_restart_reconciliation_reaps_orphan(tmp_path):
-    store = Store(str(tmp_path / "srv"))
-    # a fake orphan process group with a recorded identity
-    p = subprocess.Popen(
-        [sys.executable, "-c", "import time; time.sleep(30)"], start_new_session=True
-    )
-    pgid = os.getpgid(p.pid)
-    st = process_start_time(p.pid)
-    store.create_job("orphan", {"ports": []}, {}, None, None, "cpu", 10.0, [], [], "t")
-    store.set_state("orphan", "running")
-    store.set_proc("orphan", pgid, st)
-    sched = LocalPoolScheduler(store, cpu_slots=1, gpu_slots=0)
-    sched.reconcile()
-    job = store.get_job("orphan")
-    assert job["state"] == "failed"
-    assert job["error"]["code"] == "E6006"
-    time.sleep(0.3)
-    assert p.poll() is not None  # orphan was killed
-    # PID-reuse safety: wrong start_time must NOT kill an unrelated process
-    p2 = subprocess.Popen(
-        [sys.executable, "-c", "import time; time.sleep(5)"], start_new_session=True
-    )
-    store.create_job("other", {"ports": []}, {}, None, None, "cpu", 10.0, [], [], "t")
-    store.set_state("other", "running")
-    store.set_proc("other", os.getpgid(p2.pid), process_start_time(p2.pid) + 1)
-    sched.reconcile()
-    time.sleep(0.2)
-    assert p2.poll() is None  # not killed (identity mismatch)
-    p2.kill()
-    p2.wait()
+    with Store(str(tmp_path / "srv")) as store:
+        # a fake orphan process group with a recorded identity
+        p = subprocess.Popen(
+            [sys.executable, "-c", "import time; time.sleep(30)"], start_new_session=True
+        )
+        pgid = os.getpgid(p.pid)
+        st = process_start_time(p.pid)
+        store.create_job("orphan", {"ports": []}, {}, None, None, "cpu", 10.0, [], [], "t")
+        store.set_state("orphan", "running")
+        store.set_proc("orphan", pgid, st)
+        sched = LocalPoolScheduler(store, cpu_slots=1, gpu_slots=0)
+        sched.reconcile()
+        job = store.get_job("orphan")
+        assert job["state"] == "failed"
+        assert job["error"]["code"] == "E6006"
+        time.sleep(0.3)
+        assert p.poll() is not None  # orphan was killed
+        # PID-reuse safety: wrong start_time must NOT kill an unrelated process
+        p2 = subprocess.Popen(
+            [sys.executable, "-c", "import time; time.sleep(5)"], start_new_session=True
+        )
+        store.create_job("other", {"ports": []}, {}, None, None, "cpu", 10.0, [], [], "t")
+        store.set_state("other", "running")
+        store.set_proc("other", os.getpgid(p2.pid), process_start_time(p2.pid) + 1)
+        sched.reconcile()
+        time.sleep(0.2)
+        assert p2.poll() is None  # not killed (identity mismatch)
+        p2.kill()
+        p2.wait()
 
 
 def test_killpg_cancel_running(tmp_path):
-    store = Store(str(tmp_path / "srv"))
-    sched = LocalPoolScheduler(store, cpu_slots=1, gpu_slots=0)
-    store.create_job("j", {"ports": []}, {}, None, None, "cpu", 10.0, ["p1"], ["p1"], "t")
-    # launch a long sleep as the job worker (own session)
-    proc = subprocess.Popen(
-        [sys.executable, "-c", "import time; time.sleep(60)"], start_new_session=True
-    )
-    pgid = os.getpgid(proc.pid)
-    store.set_proc("j", pgid, process_start_time(proc.pid))
-    store.set_state("j", "running", started=time.time())
-    rec = {
-        "proc": proc,
-        "pgid": pgid,
-        "backend": "cpu",
-        "cancel": False,
-        "log": open(store.job_dir("j", "log.txt"), "w"),
-    }
-    sched._running["j"] = rec
-    sched._used["cpu"] = 1
-    import threading
+    with Store(str(tmp_path / "srv")) as store:
+        sched = LocalPoolScheduler(store, cpu_slots=1, gpu_slots=0)
+        store.create_job("j", {"ports": []}, {}, None, None, "cpu", 10.0, ["p1"], ["p1"], "t")
+        # launch a long sleep as the job worker (own session)
+        proc = subprocess.Popen(
+            [sys.executable, "-c", "import time; time.sleep(60)"], start_new_session=True
+        )
+        pgid = os.getpgid(proc.pid)
+        store.set_proc("j", pgid, process_start_time(proc.pid))
+        store.set_state("j", "running", started=time.time())
+        rec = {
+            "proc": proc,
+            "pgid": pgid,
+            "backend": "cpu",
+            "cancel": False,
+            "log": open(store.job_dir("j", "log.txt"), "w"),
+        }
+        sched._running["j"] = rec
+        sched._used["cpu"] = 1
+        import threading
 
-    threading.Thread(target=sched._watch, args=("j", rec), daemon=True).start()
-    sched.cancel("j")
-    deadline = time.monotonic() + 10
-    while time.monotonic() < deadline and proc.poll() is None:
-        time.sleep(0.1)
-    assert proc.poll() is not None  # process group killed
-    assert store.get_job("j")["state"] == "canceled"
+        watcher = threading.Thread(target=sched._watch, args=("j", rec), daemon=True)
+        watcher.start()
+        sched.cancel("j")
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline and proc.poll() is None:
+            time.sleep(0.1)
+        watcher.join(timeout=5)
+        assert proc.poll() is not None  # process group killed
+        assert store.get_job("j")["state"] == "canceled"

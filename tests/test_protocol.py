@@ -141,6 +141,27 @@ def test_protocol_models_importable():
         assert hasattr(P, name), name
 
 
+def _normalize_openapi(doc: dict) -> dict:
+    """Normalize FastAPI version-specific binary upload annotation.
+
+    FastAPI >= 0.163 emits both ``format: "binary"`` and
+    ``contentMediaType: "application/octet-stream"`` for ``UploadFile`` fields;
+    FastAPI 0.162.x (Python 3.10) emits ``contentMediaType`` alone.
+    """
+    import copy
+
+    out = copy.deepcopy(doc)
+    for schema in out.get("components", {}).get("schemas", {}).values():
+        for prop in schema.get("properties", {}).values():
+            if (
+                isinstance(prop, dict)
+                and prop.get("type") == "string"
+                and prop.get("contentMediaType") == "application/octet-stream"
+            ):
+                prop.pop("format", None)
+    return out
+
+
 def test_openapi_snapshot_parity():
     pytest.importorskip("fastapi")
     import json
@@ -151,7 +172,7 @@ def test_openapi_snapshot_parity():
     saved = json.loads(
         resources.files("lightening_fdtd.data").joinpath("openapi.json").read_text(encoding="utf-8")
     )
-    assert saved == create_app(schema_only=True).openapi()
+    assert _normalize_openapi(saved) == _normalize_openapi(create_app(schema_only=True).openapi())
 
 
 def test_openapi_has_core_endpoints():
